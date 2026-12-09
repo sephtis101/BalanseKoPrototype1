@@ -1,4 +1,8 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <shlobj.h>
+#include <windows.h>
 #include "balanseko.h"
 
 /* Function Prototypes (all of them take the system by pointer = pass by reference) */
@@ -10,12 +14,30 @@ void run_choice(BalanseKoSystem *sys, int choice);
 void stay_in_option(BalanseKoSystem *sys, int choice);
 void run_main_menu(BalanseKoSystem *sys);
 
+void setup_data_directory(void) {
+    char path[MAX_PATH];
+
+    if (SHGetFolderPathA(NULL, CSIDL_PERSONAL, NULL,
+                         SHGFP_TYPE_CURRENT, path) != S_OK) {
+        printf("Error: Cannot locate Documents folder.\n");
+        return;
+    }
+
+    strcat(path, "\\BalanseKo");
+    CreateDirectoryA(path, NULL);
+
+    if (!SetCurrentDirectoryA(path)) {
+        printf("Error: Cannot access %s\n", path);
+    }
+}
+
 int main() {
     BalanseKoSystem sys;
 
+    setup_data_directory();  // Add this first
     init_system(&sys);
-    choose_start(&sys);   /* Ask: load a previous journal or start a new one */
-    run_main_menu(&sys);  /* The whole program runs inside this function */
+    choose_start(&sys);
+    run_main_menu(&sys);
 
     return 0;
 }
