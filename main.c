@@ -166,7 +166,7 @@ void show_credits(void) {
     printf("Project BalanseKo - Simple Journal & Bookkeeping System\n");
     printf("Developed by: Accounting Divas\n");
 
-    printf("\nEzekiel Friedrich V. Villegas\n");
+    printf("\nEzekiel Freidrich V. Villegas\n");
     printf("  Lead Programmer & Accounting Logic Developer\n");
     printf("William Francis G. Go\n");
     printf("  Code Reviewer & Logic Validator\n");
