@@ -186,6 +186,53 @@ static int input_entry(BalanseKoSystem *sys, JournalEntry *e) {
     }
     return 1;
 }
+/* Shows one entry with numbered fields and account names (used by the edit menu) */
+static void print_entry(BalanseKoSystem *sys, JournalEntry *e) {
+    printf("\n  1. Date:           %02d/%02d/%04d\n", e->month, e->day, e->year);
+    printf("  2. Description:    %s\n", e->description);
+    printf("  3. Debit account:  %d - %s\n", e->debit_code, get_account_name(sys, e->debit_code));
+    printf("  4. Credit account: %d - %s\n", e->credit_code, get_account_name(sys, e->credit_code));
+    printf("  5. Amount:         %lld\n", e->debit_amount);
+}
+
+/* Lets the user change one field at a time on the copy e given by the caller.
+   Returns 1 if the user chooses Save, 0 if the user cancels. */
+static int edit_entry_fields(BalanseKoSystem *sys, JournalEntry *e) {
+    int choice, code;
+
+    while (1) {
+        print_entry(sys, e);
+        printf("\n  6. Save changes\n");
+        printf("  0. Cancel\n");
+        choice = read_int("Number of the field to change: ", 0, 6);
+
+        if (choice == 0) return 0;
+        if (choice == 6) return 1;
+
+        if (choice == 1) {
+            read_date(e);
+        } else if (choice == 2) {
+            read_text("New description: ", e->description, sizeof(e->description));
+        } else if (choice == 3) {
+            show_chart(sys);
+            do {
+                code = read_account(sys, "New debit account code: ");
+                if (code == e->credit_code) printf("Debit and Credit accounts must be different.\n");
+            } while (code == e->credit_code);
+            e->debit_code = code;
+        } else if (choice == 4) {
+            show_chart(sys);
+            do {
+                code = read_account(sys, "New credit account code: ");
+                if (code == e->debit_code) printf("Debit and Credit accounts must be different.\n");
+            } while (code == e->debit_code);
+            e->credit_code = code;
+        } else {
+            e->debit_amount = read_amount("New amount: ");
+            e->credit_amount = e->debit_amount;   /* both sides must always be equal */
+        }
+    }
+}
 
 void add_entry(BalanseKoSystem *sys) {
     if (sys->entry_count >= MAX_ENTRIES) {
@@ -216,7 +263,7 @@ void view_journal(BalanseKoSystem *sys) {
         printf("  Debit:  %s - %lld\n", get_account_name(sys, e.debit_code), e.debit_amount);
         printf("  Credit: %s - %lld\n", get_account_name(sys, e.credit_code), e.credit_amount);
     }
-}
+} 
 
 /* ---------- EDIT / DELETE MENU ---------- */
 
@@ -241,9 +288,9 @@ void manage_entries(BalanseKoSystem *sys) {
     num = read_int("\nEntry number: ", 1, sys->entry_count);
 
     if (choice == 1) {
-        JournalEntry temp;
-        printf("\nEnter the new details for entry #%d:\n", num);
-        if (input_entry(sys, &temp)) {
+        JournalEntry temp = sys->entries[num - 1];   /* work on a copy */
+        printf("\n--- EDITING ENTRY #%d ---", num);
+        if (edit_entry_fields(sys, &temp)) {
             sys->entries[num - 1] = temp;
             printf("Entry #%d updated successfully!\n", num);
         } else {
